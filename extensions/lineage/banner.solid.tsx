@@ -12,6 +12,7 @@ import {
   ROOT,
   showSurface,
   switchConversation,
+  useAction,
   useConversationId,
   useDocOf,
   writerNow,
@@ -20,7 +21,7 @@ import {
 import type { SolidComposerProps } from '@/sdk/solid'
 import { StandingAction } from '../subagents/refs.ts'
 import { useGithubRepo } from '../workspaces/ui.solid.tsx'
-import { OpenEditorAction, RootsDoc } from './refs.ts'
+import { EditorAction, OpenEditorAction, RootsDoc } from './refs.ts'
 
 export function RootComposer(props: SolidComposerProps) {
   const id = useConversationId()
@@ -38,6 +39,8 @@ export function RootComposer(props: SolidComposerProps) {
 
 function HistoryBanner(props: { id: number; dock?: boolean }) {
   const github = useGithubRepo()
+  const editor = useAction(EditorAction, null, { conversation: ROOT })
+  const editorName = () => editor.data()?.name ?? 'editor'
   const backToUltimate = async () => {
     const who = writerNow()
     const id = await api.action(StandingAction, { name: 'ultimate' })
@@ -70,11 +73,11 @@ function HistoryBanner(props: { id: number; dock?: boolean }) {
                 .action(OpenEditorAction)
                 .catch((error: unknown) => notify({ level: 'error', message: errorMessage(error) }))
             }
-            title="Open the project folder in Zed, on the machine Ultimate runs on"
+            title={`Open the project folder in ${editorName()}, on the machine Ultimate runs on`}
             variant="ghost"
           >
             <Code />
-            Open in Zed
+            Open in {editorName()}
           </Button>
           <Show when={github()}>
             {(repo) => (

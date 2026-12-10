@@ -35,6 +35,9 @@ agent in a preview (`instance start`) runs on, fast tier included; see `extensio
 the bash tool (foreground and background), previews, lander checks and automation scripts when the service runs with a delegated
 cgroup (`Delegate=yes`, `DelegateSubgroup=core`, as `pnpm setup:machine` writes it): each process group gets its own
 cgroup under `work/`, which the kernel kills as a whole when `work/` runs out, so the core keeps running. Read at start.
+`editor` (user settings only, a command name or path such as `"code"`, `"cursor"` or `"zed"`) is what the History
+page's **Open in …** button launches with the project folder; without it, `zeditor`, then `zed`. On macOS a known
+command that is not on PATH opens its app instead (`open -a "Visual Studio Code"`, Cursor, Zed).
 `remotes` (user settings only, `{ "<machine>": { "<project>": "<url>" } }`) names other machines' Ultimate instances,
 for example `{ "laptop": { "my-app": "https://laptop.tail1234.ts.net:4747" } }`: codemode's `{ project }` reads and
 `tools.tell` reach a project on another machine at that URL (its Tailscale Serve address; the caller's tailnet login

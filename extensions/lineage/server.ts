@@ -16,7 +16,7 @@ import type {
 import type { Context } from '@earendil-works/chord/context'
 import type { JsonValue } from '@earendil-works/chord/json'
 import { onCommit } from '../../lib/commits.ts'
-import { isMissing, meansNone } from '../../lib/errors.shared.ts'
+import { meansNone } from '../../lib/errors.shared.ts'
 import { awaitWithContext, BACKGROUND_CONTEXT as context } from '@earendil-works/chord/context'
 import { arr, bool, int, lit, obj, opt, str, union } from '@earendil-works/pi-schema'
 import { strEnum } from '../../lib/schema.ts'
@@ -48,9 +48,9 @@ import type { LandedData } from '../workspaces/api.ts'
 import { Branch, Branched, LineageApi, Memory, MemorySearch, Rooted, Roots, Tally } from './api.ts'
 import { ConversationsApi, Trees } from '../conversations/api.ts'
 import { Standing, Started, Subagents } from '../subagents/api.ts'
-import { spawn } from 'node:child_process'
 import {
   CompactAction,
+  EditorAction,
   ForgetAction,
   OpenEditorAction,
   RecentAction,
@@ -72,6 +72,8 @@ import {
 } from './memory.ts'
 import { catchupPreparation, Seen, seedSeen, watchSeen } from './catchup.ts'
 import { rewindActions, rewindTask } from './rewind.ts'
+import { editorCommands, editorName, openEditor } from './editor.ts'
+import { readSettings, userSettingsPath } from '../../lib/settings.ts'
 import type { RootEvent } from './types.ts'
 import { compareUrl } from '../../lib/compare.shared.ts'
 import { hasLogin, hostDefault } from '../../lib/agents.ts'
@@ -101,15 +103,8 @@ export type TallyState = {
 export const docs = [Roots, Branch, Tally, Seen, Memory]
 export const userActions = ['rewind', 'forget', 'compact', 'openEditor']
 
-const launch = (editor: string, folder: string) =>
-  new Promise<void>((resolve, reject) => {
-    const child = spawn(editor, [folder], { detached: true, stdio: 'ignore' })
-    child.once('error', reject)
-    child.once('spawn', () => {
-      child.unref()
-      resolve()
-    })
-  })
+const editor = async (host: ExtensionHost) =>
+  editorCommands(await readSettings(userSettingsPath(host.userHome)))
 
 const SUMMARY_TOKENS_WITHOUT_MODEL_LIMIT = 8192
 const TRANSCRIPT_TOOL_RESULT_CHARS = 2000
@@ -1098,16 +1093,12 @@ export const actions = {
     }, context)
     return { roots }
   },
-  openEditor: implementAction(OpenEditorAction, async (_args, { host }) => {
-    for (const editor of ['zeditor', 'zed'])
-      try {
-        await launch(editor, host.projectRoot)
-        return { editor }
-      } catch (error) {
-        if (!isMissing(error)) throw error
-      }
-    throw new Error('Zed is not installed on this machine (no zeditor or zed on PATH)')
-  }),
+  editor: implementAction(EditorAction, async (_args, { host }) => ({
+    name: editorName(await editor(host)),
+  })),
+  openEditor: implementAction(OpenEditorAction, async (_args, { host }) => ({
+    editor: await openEditor(await editor(host), host.projectRoot),
+  })),
   forget: implementAction(ForgetAction, async (args, { host }) => {
     const { root, slug } = (args ?? {}) as { root?: unknown; slug?: unknown }
     if (typeof root !== 'number' || !Number.isSafeInteger(root) || root < 1)

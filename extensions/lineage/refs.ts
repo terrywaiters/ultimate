@@ -50,9 +50,12 @@ export const RecentAction = actionRef<
   { id: ConversationId; limit?: number; types?: RootEvent['type'][] },
   RootEvent[]
 >('lineage', 'recent')
+/** No arguments → `{ name }`: the editor the History page's button opens (`editor` in user settings; Zed without it). */
+export const EditorAction = actionRef<null, { name: string }>('lineage', 'editor')
 /**
- * No arguments → opens the project folder in Zed on the machine Ultimate runs on (`zeditor`, else `zed`, on PATH).
- * Refused when neither is installed. User-only.
+ * No arguments → opens the project folder on the machine Ultimate runs on, with the `editor` setting's command, or
+ * without one `zeditor`, else `zed`, on PATH; on macOS with its app (`open -a`) when a known command is not on PATH.
+ * Refused, naming the editor, when it is not installed. User-only.
  */
 export const OpenEditorAction = actionRef<null, { editor: string }>('lineage', 'openEditor')
 /** `{ id, instructions? }` → `{ taskId }`: compact root `id`'s tally, for its history footer and the palette. */
